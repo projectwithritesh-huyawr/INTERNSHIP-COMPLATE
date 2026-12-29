@@ -1,5 +1,30 @@
-const ROOT_API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+const DEFAULT_API_URL = "https://task24-mern-api.onrender.com";
+
+function normalizeBaseUrl(rawUrl) {
+  const value = String(rawUrl || "").trim();
+  if (!value) return DEFAULT_API_URL;
+
+  // Markdown link ya broken '](https://...)' aaye toh last valid http(s) URL lo
+  const allUrls = value.match(/https?:\/\/[^\s)\]]+/gi);
+  const candidate = allUrls ? allUrls[allUrls.length - 1] : value;
+
+  const cleaned = candidate
+    .replace(/^["'[\s(]+|["'\])\s/]+$/g, "")
+    .replace(/\/api\/?$/i, "");
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return DEFAULT_API_URL;
+    }
+    const cleanPath = parsed.pathname.replace(/\/+$/, "").replace(/\/api$/i, "");
+    return `${parsed.origin}${cleanPath}`;
+  } catch {
+    return DEFAULT_API_URL;
+  }
+}
+
+const ROOT_API_URL = normalizeBaseUrl(import.meta.env.VITE_API_URL);
 const API_BASE_URL = `${ROOT_API_URL}/api/tasks`;
 const AUTH_BASE_URL = `${ROOT_API_URL}/api/auth`;
 const TOKEN_KEY = "task20_jwt_token";
@@ -30,8 +55,15 @@ function getAuthHeaders(extra = {}) {
 
 async function parseResponse(res, fallbackMessage) {
   let payload = null;
+  const contentType = res.headers.get("content-type") || "";
+
   try {
-    payload = await res.json();
+    if (contentType.includes("application/json")) {
+      payload = await res.json();
+    } else {
+      const text = await res.text();
+      payload = text ? { message: text } : null;
+    }
   } catch {
     payload = null;
   }
@@ -86,22 +118,26 @@ export async function fetchTasks() {
 }
 
 export async function createTaskApi(taskInput) {
-  const bodyData =
-    typeof taskInput === "string" ? { title: taskInput } : taskInput;
+  const isFormData = typeof FormData !== "undefined" && taskInput instanceof FormData;
+  const bodyData = isFormData
+    ? taskInput
+    : JSON.stringify(typeof taskInput === "string" ? { title: taskInput } : taskInput);
 
   const res = await fetch(API_BASE_URL, {
     method: "POST",
-    headers: getAuthHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify(bodyData),
+    headers: getAuthHeaders(isFormData ? {} : { "Content-Type": "application/json" }),
+    body: bodyData,
   });
   return parseResponse(res, "Task add karne mein error aaya");
 }
 
 export async function updateTaskApi(id, updates) {
+  const isFormData = typeof FormData !== "undefined" && updates instanceof FormData;
+
   const res = await fetch(`${API_BASE_URL}/${id}`, {
     method: "PUT",
-    headers: getAuthHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify(updates),
+    headers: getAuthHeaders(isFormData ? {} : { "Content-Type": "application/json" }),
+    body: isFormData ? updates : JSON.stringify(updates),
   });
   return parseResponse(res, "Task update karne mein error aaya");
 }
