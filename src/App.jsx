@@ -206,7 +206,7 @@ export default function App() {
   if (!token) {
     return (
       <div style={{ maxWidth: 420, margin: "60px auto", padding: 24 }}>
-        <h2>Task 22 — Image/file upload with Multer to MERN Project</h2>
+        <h2>Task 25 — Deploy Full MERN Capstone (Vercel + Render)</h2>
         <p>{authMode === "login" ? "Login (JWT)" : "Signup / Register"}</p>
 
         {message && <p style={{ color: "green" }}>{message}</p>}
@@ -265,7 +265,7 @@ export default function App() {
   return (
     <div style={{ maxWidth: 680, margin: "40px auto", padding: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h2>Task 22 — Image/file upload with Multer to MERN Project</h2>
+        <h2>Task 25 — Deploy Full MERN Capstone (Vercel + Render)</h2>
         <button type="button" onClick={handleLogout}>
           Logout
         </button>
